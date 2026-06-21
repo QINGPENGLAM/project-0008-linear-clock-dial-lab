@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>晚间复盘器</title>
+    <meta
+      name="description"
+      content="一个零依赖的晚间复盘器：回答几个关于今天的问题，它会帮你生成日记、复盘和明日提醒，并自动按日期记录。"
+    />
+    <meta name="theme-color" content="#101726" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="晚间复盘器" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="icon" href="./icons/icon-192.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="hero">
+        <p class="eyebrow">Evening Reflection Journal</p>
+        <h1>晚上随手写几个碎片，它帮你把今天整理成一篇日记和一次复盘</h1>
+        <p class="lede">
+          这不是时间拨盘了，而是一个更实用的“晚间复盘器”。
+          你不用完整写日记，只要把今天发生了什么、哪里顺、哪里卡、明天想稳住什么简单填一下，
+          它就会帮你组织成一段可保存、可复制、可回看的夜间记录。
+        </p>
+      </section>
+
+      <section class="toolbar">
+        <div class="day-nav" aria-label="日期导航">
+          <button id="prevDayBtn" class="ghost-btn small" type="button">
+            前一天
+          </button>
+          <input id="dayPicker" type="date" aria-label="选择日期" />
+          <button id="nextDayBtn" class="ghost-btn small" type="button">
+            后一天
+          </button>
+          <button id="todayBtn" class="ghost-btn small" type="button">
+            回到今天
+          </button>
+          <p id="historyMeta" class="history-meta"></p>
+        </div>
+
+        <div class="tone-bar">
+          <label class="tone-field">
+            <span>生成口吻</span>
+            <select id="toneSelect" aria-label="选择生成口吻">
+              <option value="gentle">温柔陪伴</option>
+              <option value="clear">清醒拆解</option>
+              <option value="honest">真实碎碎念</option>
+            </select>
+          </label>
+          <button id="generateBtn" class="primary-btn" type="button">
+            生成今晚日记
+          </button>
+          <button id="copyAllBtn" class="ghost-btn" type="button">
+            复制整篇
+          </button>
+        </div>
+
+        <div class="install-bar">
+          <button id="installAppBtn" class="ghost-btn hidden" type="button">
+            安装到主屏幕
+          </button>
+          <p id="installMeta" class="helper-text install-meta">
+            部署到 HTTPS 后，就可以在手机上把它加到主屏幕，像普通 app 一样打开。
+          </p>
+        </div>
+
+        <div class="sync-bar">
+          <div class="sync-copy">
+            <p class="sync-title">云同步</p>
+            <p id="syncStatus" class="helper-text sync-status">
+              还在本机模式。补上 `sync-config.js` 之后，就能把记录同步到手机和电脑。
+            </p>
+          </div>
+
+          <label id="syncEmailField" class="sync-field">
+            <span>同步邮箱</span>
+            <input
+              id="syncEmailInput"
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              placeholder="you@example.com"
+            />
+          </label>
+
+          <button id="sendMagicLinkBtn" class="ghost-btn" type="button">
+            发登录链接
+          </button>
+          <button id="pushCloudBtn" class="ghost-btn hidden" type="button">
+            推送到云端
+          </button>
+          <button id="pullCloudBtn" class="ghost-btn hidden" type="button">
+            恢复云端记录
+          </button>
+          <button id="signOutSyncBtn" class="ghost-btn hidden" type="button">
+            退出同步
+          </button>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <section class="prompt-card">
+          <header class="panel-head">
+            <div>
+              <p class="panel-kicker">今晚输入</p>
+              <h2>不用写很全，填 2-4 项也能生成</h2>
+            </div>
+            <p class="panel-copy">
+              想到什么写什么，关键词、短句、碎碎念都可以。
+            </p>
+          </header>
+
+          <div class="mood-panel">
+            <div class="field-block">
+              <label class="field-label">今晚的主情绪</label>
+              <div id="moodButtons" class="mood-grid" aria-label="今晚情绪"></div>
+            </div>
+
+            <div class="field-block">
+              <label class="field-label" for="energyRange">今晚的精力余量</label>
+              <div class="energy-row">
+                <span>快没电</span>
+                <input id="energyRange" type="range" min="1" max="5" step="1" />
+                <span>还在线</span>
+              </div>
+              <p id="energyMeta" class="helper-text"></p>
+            </div>
+          </div>
+
+          <div class="question-grid">
+            <label class="field-block">
+              <span class="field-label">今天发生了什么</span>
+              <textarea
+                id="happenedInput"
+                rows="4"
+                placeholder="比如：和老板开会、做完项目第一版、晚上和朋友吃饭、回家路上很累"
+              ></textarea>
+            </label>
+
+            <label class="field-block">
+              <span class="field-label">今晚想到的几个关键词</span>
+              <input
+                id="keywordsInput"
+                type="text"
+                placeholder="比如：赶、松一口气、对齐、卡住、想休息"
+              />
+            </label>
+
+            <label class="field-block">
+              <span class="field-label">最想记住的一个瞬间</span>
+              <textarea
+                id="brightSpotInput"
+                rows="3"
+                placeholder="比如：下午把最难的那部分终于做通了，心里一下松开了"
+              ></textarea>
+            </label>
+
+            <label class="field-block">
+              <span class="field-label">今天做成了什么</span>
+              <textarea
+                id="proudOfInput"
+                rows="3"
+                placeholder="比如：把简历投了、把接口改完了、终于把房间收拾了一半"
+              ></textarea>
+            </label>
+
+            <label class="field-block">
+              <span class="field-label">今天卡住了什么</span>
+              <textarea
+                id="hardPartInput"
+                rows="3"
+                placeholder="比如：注意力一直断、开会太多、晚上回家以后完全不想动"
+              ></textarea>
+            </label>
+
+            <label class="field-block">
+              <span class="field-label">今晚想感谢什么</span>
+              <textarea
+                id="gratitudeInput"
+                rows="3"
+                placeholder="比如：朋友的一句话、自己没有放弃、下班路上的风"
+              ></textarea>
+            </label>
+
+            <label class="field-block full-span">
+              <span class="field-label">明天最想稳住的一件事</span>
+              <textarea
+                id="tomorrowFocusInput"
+                rows="2"
+                placeholder="比如：上午先把最重要的事情做掉，晚上不要再拖太晚睡"
+              ></textarea>
+            </label>
+          </div>
+
+          <section class="prompt-hints">
+            <p class="panel-kicker">不知道写什么时</p>
+            <ul>
+              <li>今天脑子里反复回放的那件事是什么？</li>
+              <li>哪一个瞬间最像“今天终于过去了”？</li>
+              <li>有没有一件小事，虽然不起眼，但其实挺值得记一下？</li>
+              <li>明天如果只改一件事，最想改哪一件？</li>
+            </ul>
+          </section>
+        </section>
+
+        <div class="output-stack">
+          <section class="journal-card">
+            <header class="panel-head compact">
+              <div>
+                <p class="panel-kicker">自动输出</p>
+                <h2>今晚日记</h2>
+              </div>
+              <p id="entryStatus" class="entry-status"></p>
+            </header>
+            <pre id="journalText" class="generated-text"></pre>
+          </section>
+
+          <section class="review-card">
+            <header class="panel-head compact">
+              <div>
+                <p class="panel-kicker">复盘摘录</p>
+                <h2>把今天拆开看一眼</h2>
+              </div>
+            </header>
+            <div id="reviewList" class="review-list"></div>
+            <div class="anchor-box">
+              <p class="anchor-label">明日锚点</p>
+              <p id="tomorrowAnchor" class="anchor-text"></p>
+            </div>
+          </section>
+
+          <section class="history-card">
+            <header class="panel-head compact">
+              <div>
+                <p class="panel-kicker">记录</p>
+                <h2>最近几晚</h2>
+              </div>
+            </header>
+            <label class="history-search">
+              <span class="field-label">搜索关键词</span>
+              <input
+                id="historySearchInput"
+                type="text"
+                placeholder="比如：作品集 / 疲惫 / 早点睡"
+              />
+            </label>
+            <p id="searchMeta" class="helper-text"></p>
+            <div id="recentList" class="recent-list"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./sync-config.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
